@@ -1,0 +1,91 @@
+const { expect } = require("chai");
+const { ethers } = require("hardhat");
+
+describe("Trade", function () {
+  const PRICE = ethers.parseEther("1");
+
+  async function deployFixture() {
+    const [seller, buyer, courier, stranger] = await ethers.getSigners();
+    const Trade = await ethers.getContractFactory("Trade");
+    const trade = await Trade.deploy("Book", PRICE);
+    await trade.waitForDeployment();
+    return { trade, seller, buyer, courier, stranger };
+  }
+
+  it("happy path: order -> confirm -> deliver -> receipt pays seller", async function () {
+    const { trade, seller, buyer, courier } = await deployFixture();
+
+    await trade.connect(buyer).order({ value: PRICE });
+    expect(await trade.state()).to.equal(1); // Ordered
+
+    await trade.connect(seller).confirmOrder(courier.address);
+    expect(await trade.state()).to.equal(2); // Confirmed
+
+    await trade.connect(courier).markDelivered();
+    expect(await trade.state()).to.equal(3); // Delivered
+
+    await expect(
+      trade.connect(buyer).confirmReceipt()
+    ).to.changeEtherBalances([seller, trade], [PRICE, -PRICE]);
+
+    expect(await trade.state()).to.equal(4); // Completed
+  });
+
+  it("rejects wrong payment amount", async function () {
+    const { trade, buyer } = await deployFixture();
+    await expect(
+      trade.connect(buyer).order({ value: PRICE - 1n })
+    ).to.be.revertedWith("Trade: wrong payment amount");
+  });
+
+  it("rejects non-buyer trying to confirm receipt", async function () {
+    const { trade, seller, buyer, courier, stranger } = await deployFixture();
+    await trade.connect(buyer).order({ value: PRICE });
+    await trade.connect(seller).confirmOrder(courier.address);
+    await trade.connect(courier).markDelivered();
+
+    await expect(
+      trade.connect(stranger).confirmReceipt()
+    ).to.be.revertedWith("Trade: caller is not buyer");
+  });
+
+  it("rejects seller confirming before buyer orders", async function () {
+    const { trade, seller, courier } = await deployFixture();
+    await expect(
+      trade.connect(seller).confirmOrder(courier.address)
+    ).to.be.revertedWith("Trade: invalid state for this action");
+  });
+
+  it("buyer can cancel before seller confirms and gets a refund", async function () {
+    const { trade, buyer } = await deployFixture();
+    await trade.connect(buyer).order({ value: PRICE });
+
+    await expect(
+      trade.connect(buyer).cancelBeforeConfirm()
+    ).to.changeEtherBalances([buyer, trade], [PRICE, -PRICE]);
+
+    expect(await trade.state()).to.equal(5); // Cancelled
+  });
+
+  it("cannot cancel after seller confirmed", async function () {
+    const { trade, seller, buyer, courier } = await deployFixture();
+    await trade.connect(buyer).order({ value: PRICE });
+    await trade.connect(seller).confirmOrder(courier.address);
+
+    await expect(
+      trade.connect(buyer).cancelBeforeConfirm()
+    ).to.be.revertedWith("Trade: invalid state for this action");
+  });
+
+  it("cannot pay seller twice", async function () {
+    const { trade, seller, buyer, courier } = await deployFixture();
+    await trade.connect(buyer).order({ value: PRICE });
+    await trade.connect(seller).confirmOrder(courier.address);
+    await trade.connect(courier).markDelivered();
+    await trade.connect(buyer).confirmReceipt();
+
+    await expect(
+      trade.connect(buyer).confirmReceipt()
+    ).to.be.revertedWith("Trade: invalid state for this action");
+  });
+});

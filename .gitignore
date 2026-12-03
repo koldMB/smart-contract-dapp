@@ -18,3 +18,4 @@ hardhat.config.js
 /coverage
 /coverage.json
 
+package-lock.json

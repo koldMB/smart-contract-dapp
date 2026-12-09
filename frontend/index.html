@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trade DApp</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <script src="config.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Trade — goods escrow DApp</h1>
+    <div class="wallet">
+      <div><strong>Account:</strong> <span id="account">not connected</span></div>
+      <div><strong>Network:</strong> <span id="network">—</span></div>
+      <button id="connectBtn">Connect MetaMask</button>
+    </div>
+  </header>
+
+  <div id="networkWarning" class="warning hidden">
+    Wrong network. Switch MetaMask to <strong>Hardhat Local</strong> (chain ID 31337).
+  </div>
+
+  <main>
+    <section class="card">
+      <h2>Order state</h2>
+      <table>
+        <tr><th>Item</th><td id="sItem">—</td></tr>
+        <tr><th>Price</th><td id="sPrice">—</td></tr>
+        <tr><th>Seller</th><td id="sSeller">—</td></tr>
+        <tr><th>Buyer</th><td id="sBuyer">—</td></tr>
+        <tr><th>Courier</th><td id="sCourier">—</td></tr>
+        <tr><th>State</th><td><span id="sState" class="badge">—</span></td></tr>
+      </table>
+      <p class="hint" id="roleHint"></p>
+      <button id="refreshBtn" class="secondary">Refresh</button>
+    </section>
+
+    <section class="card">
+      <h2>Actions</h2>
+
+      <div id="actionOrder" class="action hidden">
+        <p>Buy this item. This will send <strong><span class="priceOut"></span></strong> to the contract.</p>
+        <button id="orderBtn">Order and pay</button>
+      </div>
+
+      <div id="actionConfirm" class="action hidden">
+        <p>Confirm the order and assign a courier address.</p>
+        <input id="courierInput" placeholder="0xCourierAddress..." />
+        <button id="confirmBtn">Confirm order</button>
+      </div>
+
+      <div id="actionDeliver" class="action hidden">
+        <p>Mark the item as delivered.</p>
+        <button id="deliverBtn">Mark delivered</button>
+      </div>
+
+      <div id="actionReceipt" class="action hidden">
+        <p>Confirm that you received the item. The seller is paid.</p>
+        <button id="receiptBtn">Confirm receipt</button>
+      </div>
+
+      <div id="actionCancel" class="action hidden">
+        <p>Cancel the order before the seller confirms it. You get a refund.</p>
+        <button id="cancelBtn" class="danger">Cancel order</button>
+      </div>
+
+      <p id="noActions" class="hint">Connect MetaMask to see the actions available to your account.</p>
+    </section>
+
+    <section class="card">
+      <h2>Status</h2>
+      <p id="status">Idle.</p>
+      <p id="txHash" class="mono"></p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,13 +1,14 @@
-# Sample Hardhat Project
+### Paleistis
 
-This project demonstrates a basic Hardhat use case. It comes with a sample contract, a test for that contract, and a Hardhat Ignition module that deploys that contract.
-
-Try running some of the following tasks:
-
-```shell
-npx hardhat help
-npx hardhat test
-REPORT_GAS=true npx hardhat test
+```bash
+# Terminal A: local chain
 npx hardhat node
-npx hardhat ignition deploy ./ignition/modules/Lock.js
+
+# Terminal B: deploy (also writes frontend/config.js)
+npx hardhat run scripts/deploy.js --network localhost
+
+# Terminal C: serve the static frontend
+npx serve frontend
 ```
+
+Frontendas localhost:3000

@@ -1,0 +1,82 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: #0f1115;
+  color: #e7e9ee;
+  line-height: 1.5;
+}
+header {
+  padding: 16px 24px;
+  background: #151924;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 1px solid #232a3a;
+}
+header h1 { margin: 0; font-size: 20px; }
+.wallet { font-size: 13px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+.wallet div { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+main {
+  padding: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.card {
+  background: #151924;
+  border: 1px solid #232a3a;
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+.card h2 { margin-top: 0; font-size: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; width: 40%; padding: 6px 0; color: #9aa3b2; font-weight: 500; }
+td { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+button {
+  background: #3b82f6;
+  color: white;
+  border: 0;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+button:disabled { background: #3b4252; cursor: not-allowed; }
+button.secondary { background: #2b3547; }
+button.danger { background: #b91c1c; }
+input {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #232a3a;
+  background: #0f1115;
+  color: #e7e9ee;
+  width: 100%;
+  margin: 6px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #2b3547;
+}
+.badge.done { background: #14532d; }
+.badge.fail { background: #7f1d1d; }
+.badge.active { background: #1e3a8a; }
+.warning {
+  background: #7f1d1d;
+  color: #fee2e2;
+  padding: 10px 16px;
+  text-align: center;
+}
+.hidden { display: none !important; }
+.hint { color: #9aa3b2; font-size: 13px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; color: #9aa3b2; }
+.action { margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #232a3a; }
+.action:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }

@@ -16,3 +16,4 @@ typechain-types
 # solidity-coverage files
 /coverage
 /coverage.json
+frontend/config.js

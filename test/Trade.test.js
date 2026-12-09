@@ -88,4 +88,63 @@ describe("Trade", function () {
       trade.connect(buyer).confirmReceipt()
     ).to.be.revertedWith("Trade: invalid state for this action");
   });
+
+  it("seller cannot order their own item", async function () {
+    const { trade, seller } = await deployFixture();
+    await expect(
+      trade.connect(seller).order({ value: PRICE })
+    ).to.be.revertedWith("Trade: seller cannot buy own item");
+  });
+
+  it("rejects courier == seller and courier == buyer", async function () {
+    const { trade, seller, buyer } = await deployFixture();
+    await trade.connect(buyer).order({ value: PRICE });
+    await expect(
+      trade.connect(seller).confirmOrder(seller.address)
+    ).to.be.revertedWith("Trade: courier must be a third party");
+    await expect(
+      trade.connect(seller).confirmOrder(buyer.address)
+    ).to.be.revertedWith("Trade: courier must be a third party");
+  });
+
+  it("stranger cannot mark delivered or cancel", async function () {
+    const { trade, seller, buyer, courier, stranger } = await deployFixture();
+    await trade.connect(buyer).order({ value: PRICE });
+    await trade.connect(seller).confirmOrder(courier.address);
+
+    await expect(
+      trade.connect(stranger).markDelivered()
+    ).to.be.revertedWith("Trade: caller is not courier");
+
+    await expect(
+      trade.connect(stranger).cancelBeforeConfirm()
+    ).to.be.revertedWith("Trade: caller is not buyer");
+  });
+
+  it("cannot order after completed or cancelled", async function () {
+    const { trade, seller, buyer, courier } = await deployFixture();
+    await trade.connect(buyer).order({ value: PRICE });
+    await trade.connect(seller).confirmOrder(courier.address);
+    await trade.connect(courier).markDelivered();
+    await trade.connect(buyer).confirmReceipt();
+
+    await expect(
+      trade.connect(buyer).order({ value: PRICE })
+    ).to.be.revertedWith("Trade: invalid state for this action");
+  });
+
+  it("cannot order twice", async function () {
+    const { trade, buyer } = await deployFixture();
+    await trade.connect(buyer).order({ value: PRICE });
+    await expect(
+      trade.connect(buyer).order({ value: PRICE })
+    ).to.be.revertedWith("Trade: invalid state for this action");
+  });
+
+  it("rejects zero payment", async function () {
+    const { trade, buyer } = await deployFixture();
+    await expect(
+      trade.connect(buyer).order({ value: 0 })
+    ).to.be.revertedWith("Trade: wrong payment amount");
+  });
 });

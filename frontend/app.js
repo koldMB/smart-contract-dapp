@@ -8,6 +8,7 @@ const ABI = [
   "function courier() view returns (address)",
   "function state() view returns (uint8)",
   "function order() payable",
+  "function updateListing(string _item, uint256 _price)",
   "function confirmOrder(address _courier)",
   "function markDelivered()",
   "function confirmReceipt()",
@@ -52,6 +53,16 @@ async function connect() {
     const net = await provider.getNetwork();
     chainId = Number(net.chainId);
 
+    if (!ethers.isAddress(APP_CONFIG.contractAddress)) {
+      throw new Error("The configured Trade contract address is invalid.");
+    }
+    if (chainId === TARGET_CHAIN_ID) {
+      const code = await provider.getCode(APP_CONFIG.contractAddress);
+      if (code === "0x") {
+        throw new Error(`No contract is deployed at ${APP_CONFIG.contractAddress} on this network.`);
+      }
+    }
+
     contract = new ethers.Contract(APP_CONFIG.contractAddress, ABI, signer);
 
     await refresh();
@@ -68,7 +79,7 @@ async function refresh() {
   show("networkWarning", !onTargetChain && account !== undefined);
 
   if (!contract || !onTargetChain) {
-    ["actionOrder", "actionConfirm", "actionDeliver", "actionReceipt", "actionCancel"].forEach((id) => show(id, false));
+    ["actionEdit", "actionOrder", "actionConfirm", "actionDeliver", "actionReceipt", "actionCancel"].forEach((id) => show(id, false));
     $("noActions").classList.remove("hidden");
     $("noActions").textContent = onTargetChain
       ? "Connect MetaMask to see the actions available to your account."
@@ -111,14 +122,22 @@ async function refresh() {
   if (isCourier) roleParts.push("Courier");
   $("roleHint").textContent = roleParts.length ? `You are: ${roleParts.join(", ")}` : "You are not a participant in this trade.";
 
+  // Pre-fill the edit form with the current listing (but don't overwrite what the seller is typing).
+  const editing = document.activeElement === $("itemInput") || document.activeElement === $("priceInput");
+  if (!editing) {
+    $("itemInput").value = item;
+    $("priceInput").value = ethers.formatEther(price);
+  }
+
   // Show only actions the current account can actually perform in the current state.
+  show("actionEdit", state === 0 && isSeller);
   show("actionOrder", state === 0 && !isSeller);
   show("actionConfirm", state === 1 && isSeller);
   show("actionDeliver", state === 2 && isCourier);
   show("actionReceipt", state === 3 && isBuyer);
   show("actionCancel", state === 1 && isBuyer);
 
-  const anyVisible = ["actionOrder", "actionConfirm", "actionDeliver", "actionReceipt", "actionCancel"]
+  const anyVisible = ["actionEdit", "actionOrder", "actionConfirm", "actionDeliver", "actionReceipt", "actionCancel"]
     .some((id) => !$(id).classList.contains("hidden"));
   $("noActions").classList.toggle("hidden", anyVisible);
   $("noActions").textContent = "No actions available for your account in the current state.";
@@ -128,6 +147,11 @@ async function runTx(label, fn) {
   setTxHash("");
   setStatus(`${label}: waiting for wallet confirmation…`);
   try {
+    const [activeAccount] = await provider.send("eth_accounts", []);
+    if (!activeAccount || activeAccount.toLowerCase() !== account.toLowerCase()) {
+      throw new Error("MetaMask's selected account changed. Reconnect with the intended account and try again.");
+    }
+
     const tx = await fn();
     setTxHash(tx.hash);
     setStatus(`${label}: sent. Waiting for confirmation…`);
@@ -135,14 +159,24 @@ async function runTx(label, fn) {
     setStatus(`${label}: confirmed.`);
     await refresh();
   } catch (err) {
+    console.error(`${label} failed`, err);
+    const detail =
+      err?.info?.error?.data?.originalError?.message ||
+      err?.info?.error?.data?.message ||
+      err?.info?.error?.message ||
+      err?.error?.data?.originalError?.message ||
+      err?.error?.data?.message ||
+      err?.error?.message ||
+      err?.reason ||
+      err?.shortMessage ||
+      err?.message ||
+      String(err);
     if (err.code === "ACTION_REJECTED" || /rejected/i.test(err.message || "")) {
       setStatus(`${label}: rejected in wallet.`);
     } else if (err.reason) {
       setStatus(`${label}: reverted — ${err.reason}`);
-    } else if (err.shortMessage) {
-      setStatus(`${label}: ${err.shortMessage}`);
     } else {
-      setStatus(`${label}: error — ${err.message}`);
+      setStatus(`${label}: ${detail}`);
     }
   }
 }
@@ -151,7 +185,6 @@ async function runTx(label, fn) {
 $("connectBtn").addEventListener("click", connect);
 $("refreshBtn").addEventListener("click", () => refresh().catch((e) => setStatus(`Refresh failed: ${e.message}`)));
 $("orderBtn").addEventListener("click", () => {
-  const price = BigInt(contract.runner ? 0 : 0); // placeholder for clarity
   runTx("Order", async () => {
     const p = await contract.price();
     return contract.order({ value: p });
@@ -164,6 +197,26 @@ $("confirmBtn").addEventListener("click", () => {
     return;
   }
   runTx("Confirm order", () => contract.confirmOrder(c));
+});
+$("editBtn").addEventListener("click", () => {
+  const newItem = $("itemInput").value.trim();
+  const priceText = $("priceInput").value.trim();
+  if (!newItem) {
+    setStatus("Update listing: item name can't be empty.");
+    return;
+  }
+  let newPrice;
+  try {
+    newPrice = ethers.parseEther(priceText);
+  } catch {
+    setStatus("Update listing: enter the price in ETH, e.g. 0.25");
+    return;
+  }
+  if (newPrice <= 0n) {
+    setStatus("Update listing: price must be greater than 0.");
+    return;
+  }
+  runTx("Update listing", () => contract.updateListing(newItem, newPrice));
 });
 $("deliverBtn").addEventListener("click", () => runTx("Mark delivered", () => contract.markDelivered()));
 $("receiptBtn").addEventListener("click", () => runTx("Confirm receipt", () => contract.confirmReceipt()));

@@ -147,4 +147,52 @@ describe("Trade", function () {
       trade.connect(buyer).order({ value: 0 })
     ).to.be.revertedWith("Trade: wrong payment amount");
   });
+
+  describe("updateListing", function () {
+    it("seller can change item and price before anyone orders", async function () {
+      const { trade, seller } = await deployFixture();
+      const newPrice = ethers.parseEther("2.5");
+      await expect(trade.connect(seller).updateListing("Lamp", newPrice))
+        .to.emit(trade, "ListingUpdated").withArgs("Lamp", newPrice);
+      expect(await trade.item()).to.equal("Lamp");
+      expect(await trade.price()).to.equal(newPrice);
+    });
+
+    it("buyer must pay the new price after an update", async function () {
+      const { trade, seller, buyer } = await deployFixture();
+      const newPrice = ethers.parseEther("0.5");
+      await trade.connect(seller).updateListing("Book", newPrice);
+      await expect(
+        trade.connect(buyer).order({ value: PRICE })
+      ).to.be.revertedWith("Trade: wrong payment amount");
+      await expect(
+        trade.connect(buyer).order({ value: newPrice })
+      ).to.changeEtherBalances([buyer, trade], [-newPrice, newPrice]);
+    });
+
+    it("non-seller cannot update", async function () {
+      const { trade, stranger } = await deployFixture();
+      await expect(
+        trade.connect(stranger).updateListing("Lamp", PRICE)
+      ).to.be.revertedWith("Trade: caller is not seller");
+    });
+
+    it("cannot update after the buyer has paid", async function () {
+      const { trade, seller, buyer } = await deployFixture();
+      await trade.connect(buyer).order({ value: PRICE });
+      await expect(
+        trade.connect(seller).updateListing("Lamp", PRICE)
+      ).to.be.revertedWith("Trade: invalid state for this action");
+    });
+
+    it("rejects empty item and zero price", async function () {
+      const { trade, seller } = await deployFixture();
+      await expect(
+        trade.connect(seller).updateListing("", PRICE)
+      ).to.be.revertedWith("Trade: empty item");
+      await expect(
+        trade.connect(seller).updateListing("Lamp", 0)
+      ).to.be.revertedWith("Trade: price must be > 0");
+    });
+  });
 });

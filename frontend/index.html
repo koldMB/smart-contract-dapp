@@ -50,6 +50,15 @@
         <h2>Your next step</h2>
         <p class="role" id="roleHint"></p>
 
+        <div id="actionEdit" class="action hidden">
+          <p>Nobody has paid yet, so you can still change what you’re selling and what it costs.</p>
+          <label for="itemInput">Item</label>
+          <input id="itemInput" autocomplete="off" maxlength="120" />
+          <label for="priceInput">Price (ETH)</label>
+          <input id="priceInput" inputmode="decimal" autocomplete="off" spellcheck="false" />
+          <button id="editBtn">Save changes</button>
+        </div>
+
         <div id="actionOrder" class="action hidden">
           <p>Pay <strong class="priceOut"></strong> into escrow. The seller is paid only after you confirm receipt.</p>
           <button id="orderBtn">Pay and order</button>

@@ -24,6 +24,7 @@ contract Trade {
     State public state;
 
     event ItemPublished(string item, uint256 price);
+    event ListingUpdated(string item, uint256 price);
     event OrderPlaced(address indexed buyer, uint256 amount);
     event OrderConfirmed(address indexed courier);
     event Delivered();
@@ -58,6 +59,21 @@ contract Trade {
         price = _price;
         state = State.Created;
         emit ItemPublished(_item, _price);
+    }
+
+    /// @notice Seller changes the item and/or price. Only allowed while the
+    ///         listing is still open (before anyone has paid), so a buyer's
+    ///         escrowed payment can never be affected.
+    function updateListing(string calldata _item, uint256 _price)
+        external
+        onlySeller
+        inState(State.Created)
+    {
+        require(bytes(_item).length > 0, "Trade: empty item");
+        require(_price > 0, "Trade: price must be > 0");
+        item = _item;
+        price = _price;
+        emit ListingUpdated(_item, _price);
     }
 
     /// @notice Buyer orders the item and pays exactly `price` into escrow.

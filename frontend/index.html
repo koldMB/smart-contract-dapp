@@ -23,19 +23,19 @@
 
   <div id="networkWarning" class="warning hidden" role="alert">
     <span>You’re on the wrong network. This app runs on <strong>Hardhat Local</strong> (chain ID 31337).</span>
-    <button id="switchBtn" class="ghost">Switch network</button>
+    <button id="switchBtn" class="ghost" type="button">Switch network</button>
   </div>
 
   <main>
     <section class="hero">
       <p class="hero-sub">Escrowed order</p>
-      <h1 id="sItem">Connect a wallet to load the order</h1>
+      <h1 id="sItem">Create or select a listing</h1>
       <div class="hero-meta">
         <span class="price" id="sPrice">—</span>
-        <span id="sState" class="badge">Unknown</span>
+        <span id="sState" class="badge">No listing</span>
       </div>
 
-      <ol class="track" id="track" aria-label="Order progress">
+      <ol class="track hidden" id="track" aria-label="Order progress">
         <li data-step="0"><span class="node"></span><span class="lbl">Listed</span></li>
         <li data-step="1"><span class="node"></span><span class="lbl">Paid</span></li>
         <li data-step="2"><span class="node"></span><span class="lbl">Confirmed</span></li>
@@ -91,18 +91,48 @@
 
       <section class="panel">
         <div class="panel-head">
-          <h2>Participants</h2>
+          <h2>Listings</h2>
           <button id="refreshBtn" class="ghost small">Refresh</button>
         </div>
+        <label for="tradeSelect">Select a listing</label>
+        <select id="tradeSelect" disabled>
+          <option value="">Connect to load listings</option>
+        </select>
+        <p id="listingsEmpty" class="empty hidden">No listings yet. Create one to get started.</p>
+
+        <details id="createListingDetails" class="create-listing">
+          <summary>Create a new listing</summary>
+          <form id="createListingForm">
+            <fieldset id="createListingFields" disabled>
+              <label for="createItemInput">Item</label>
+              <input id="createItemInput" autocomplete="off" maxlength="120" required />
+              <label for="createPriceInput">Price (ETH)</label>
+              <input id="createPriceInput" inputmode="decimal" autocomplete="off" spellcheck="false" required />
+              <button id="createListingBtn" type="submit">Create listing</button>
+            </fieldset>
+          </form>
+          <p id="createListingHint" class="role">Connect MetaMask on Hardhat Local to create a listing.</p>
+        </details>
+
+        <h2 class="participants-title">Participants</h2>
         <dl class="people">
-          <div><dt>Seller</dt><dd id="sSeller">—</dd></div>
-          <div><dt>Buyer</dt><dd id="sBuyer">—</dd></div>
-          <div><dt>Courier</dt><dd id="sCourier">—</dd></div>
+          <div>
+            <dt>Seller</dt>
+            <dd><span id="sSeller">—</span><button id="copySeller" class="copy-address hidden" data-copy-id="sSeller" type="button" aria-label="Copy seller address">Copy</button></dd>
+          </div>
+          <div>
+            <dt>Buyer</dt>
+            <dd><span id="sBuyer">—</span><button id="copyBuyer" class="copy-address hidden" data-copy-id="sBuyer" type="button" aria-label="Copy buyer address">Copy</button></dd>
+          </div>
+          <div>
+            <dt>Courier</dt>
+            <dd><span id="sCourier">—</span><button id="copyCourier" class="copy-address hidden" data-copy-id="sCourier" type="button" aria-label="Copy courier address">Copy</button></dd>
+          </div>
         </dl>
       </section>
     </div>
 
-    <section class="statusbar" id="statusBar" aria-live="polite">
+    <section class="statusbar" id="statusBar" role="status" aria-live="polite" aria-atomic="true">
       <p id="status">Idle.</p>
       <p id="txHash" class="hash"></p>
     </section>

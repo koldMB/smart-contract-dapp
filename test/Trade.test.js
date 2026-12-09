@@ -1,5 +1,6 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
+const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
 describe("Trade", function () {
   const PRICE = ethers.parseEther("1");
@@ -193,6 +194,58 @@ describe("Trade", function () {
       await expect(
         trade.connect(seller).updateListing("Lamp", 0)
       ).to.be.revertedWith("Trade: price must be > 0");
+    });
+  });
+
+  describe("cancelAfterTimeout", function () {
+    it("reverts before the confirmation deadline", async function () {
+      const { trade, buyer } = await deployFixture();
+      await trade.connect(buyer).order({ value: PRICE });
+      await time.increase(4 * 60);
+
+      await expect(
+        trade.connect(buyer).cancelAfterTimeout()
+      ).to.be.revertedWith("Trade: confirmation timeout not reached");
+    });
+
+    it("refunds the buyer and cancels after the deadline", async function () {
+      const { trade, buyer } = await deployFixture();
+      await trade.connect(buyer).order({ value: PRICE });
+      await time.increase(5 * 60);
+
+      await expect(
+        trade.connect(buyer).cancelAfterTimeout()
+      ).to.changeEtherBalances([buyer, trade], [PRICE, -PRICE]);
+
+      const [cancelled] = await trade.queryFilter(trade.filters.Cancelled());
+      expect(cancelled.args.buyer).to.equal(buyer.address);
+      expect(cancelled.args.refund).to.equal(PRICE);
+      expect(await trade.state()).to.equal(5); // Cancelled
+    });
+
+    it("allows the seller to confirm before the deadline", async function () {
+      const { trade, seller, buyer, courier } = await deployFixture();
+      await trade.connect(buyer).order({ value: PRICE });
+      await time.increase(4 * 60);
+
+      await trade.connect(seller).confirmOrder(courier.address);
+
+      expect(await trade.state()).to.equal(2); // Confirmed
+      await expect(
+        trade.connect(buyer).cancelAfterTimeout()
+      ).to.be.revertedWith("Trade: invalid state for this action");
+    });
+
+    it("reverts after the order is completed", async function () {
+      const { trade, seller, buyer, courier } = await deployFixture();
+      await trade.connect(buyer).order({ value: PRICE });
+      await trade.connect(seller).confirmOrder(courier.address);
+      await trade.connect(courier).markDelivered();
+      await trade.connect(buyer).confirmReceipt();
+
+      await expect(
+        trade.connect(buyer).cancelAfterTimeout()
+      ).to.be.revertedWith("Trade: invalid state for this action");
     });
   });
 });

@@ -15,13 +15,18 @@ contract Trade {
         Cancelled   // buyer cancelled before seller confirmed, buyer refunded
     }
 
-    address public immutable seller;
+    address public seller;
     address public buyer;
     address public courier;
 
     string public item;
     uint256 public price;
     State public state;
+    uint256 public constant CONFIRM_TIMEOUT = 5 minutes;
+    uint256 public orderedAt;
+
+    address private immutable sellerInitializer;
+    bool private sellerInitialized;
 
     event ItemPublished(string item, uint256 price);
     event ListingUpdated(string item, uint256 price);
@@ -54,11 +59,24 @@ contract Trade {
     constructor(string memory _item, uint256 _price) {
         require(bytes(_item).length > 0, "Trade: empty item");
         require(_price > 0, "Trade: price must be > 0");
-        seller = msg.sender;
+        sellerInitializer = msg.sender;
+        if (msg.sender.code.length == 0) {
+            seller = msg.sender;
+            sellerInitialized = true;
+        }
         item = _item;
         price = _price;
         state = State.Created;
         emit ItemPublished(_item, _price);
+    }
+
+    /// @dev A factory initializes its seller once; direct EOA deployments keep the original behavior.
+    function initializeSeller(address _seller) external {
+        require(msg.sender == sellerInitializer, "Trade: caller is not initializer");
+        require(!sellerInitialized, "Trade: seller already initialized");
+        require(_seller != address(0), "Trade: zero seller");
+        seller = _seller;
+        sellerInitialized = true;
     }
 
     /// @notice Seller changes the item and/or price. Only allowed while the
@@ -81,6 +99,7 @@ contract Trade {
         require(msg.sender != seller, "Trade: seller cannot buy own item");
         require(msg.value == price, "Trade: wrong payment amount");
         buyer = msg.sender;
+        orderedAt = block.timestamp;
         state = State.Ordered;
         emit OrderPlaced(msg.sender, msg.value);
     }
@@ -118,6 +137,19 @@ contract Trade {
 
     /// @notice Buyer can cancel and get a refund before seller confirms.
     function cancelBeforeConfirm() external onlyBuyer inState(State.Ordered) {
+        state = State.Cancelled;
+        uint256 amount = address(this).balance;
+        (bool ok, ) = buyer.call{value: amount}("");
+        require(ok, "Trade: refund failed");
+        emit Cancelled(buyer, amount);
+    }
+
+    /// @notice Buyer can reclaim escrow if the seller has not confirmed in time.
+    function cancelAfterTimeout() external onlyBuyer inState(State.Ordered) {
+        require(
+            block.timestamp >= orderedAt + CONFIRM_TIMEOUT,
+            "Trade: confirmation timeout not reached"
+        );
         state = State.Cancelled;
         uint256 amount = address(this).balance;
         (bool ok, ) = buyer.call{value: amount}("");

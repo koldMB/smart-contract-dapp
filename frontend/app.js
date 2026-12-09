@@ -34,6 +34,34 @@ function show(id, visible) {
   $(id).classList.toggle("hidden", !visible);
 }
 
+function updateProgress(state) {
+  const track = $("track");
+  const knownState = Number.isInteger(state) && state >= 0 && state < STATE_NAMES.length;
+  const cancelled = knownState && state === 5;
+  const status = STATE_NAMES[state] || "Unknown";
+
+  track.classList.toggle("cancelled", cancelled);
+  track.setAttribute(
+    "aria-label",
+    cancelled ? "Order progress. Cancelled after payment." : `Order progress. ${status}.`
+  );
+  show("cancelNote", cancelled);
+
+  track.querySelectorAll("li[data-step]").forEach((step) => {
+    const index = Number(step.dataset.step);
+    const done = knownState && (state === 4 || (cancelled ? index === 0 : index < state));
+    const current = knownState && (cancelled ? index === 1 : state < 4 && index === state);
+
+    step.classList.toggle("done", done);
+    step.classList.toggle("current", current);
+    if (current) {
+      step.setAttribute("aria-current", "step");
+    } else {
+      step.removeAttribute("aria-current");
+    }
+  });
+}
+
 function shortAddr(a) {
   if (!a || a === ethers.ZeroAddress) return "—";
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -97,6 +125,7 @@ async function refresh() {
   ]);
   const state = Number(stateRaw);
 
+  updateProgress(state);
   $("sItem").textContent = item;
   $("sPrice").textContent = `${ethers.formatEther(price)} ETH`;
   $("sSeller").textContent = shortAddr(seller);
@@ -104,7 +133,7 @@ async function refresh() {
   $("sCourier").textContent = shortAddr(courier);
 
   const badge = $("sState");
-  badge.textContent = STATE_NAMES[state];
+  badge.textContent = STATE_NAMES[state] || "Unknown";
   badge.className = "badge " + (state === 4 ? "done" : state === 5 ? "fail" : "active");
 
   document.querySelectorAll(".priceOut").forEach((el) => {

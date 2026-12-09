@@ -3,76 +3,99 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trade DApp</title>
+  <title>Trade — goods escrow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
   <script src="config.js"></script>
 </head>
 <body>
-  <header>
-    <h1>Trade — goods escrow DApp</h1>
+  <header class="topbar">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Trade</div>
     <div class="wallet">
-      <div><strong>Account:</strong> <span id="account">not connected</span></div>
-      <div><strong>Network:</strong> <span id="network">—</span></div>
+      <span class="net" id="netChip"><span class="dot"></span><span id="network">No network</span></span>
+      <span class="acct" id="account" title="">Not connected</span>
       <button id="connectBtn">Connect MetaMask</button>
     </div>
   </header>
 
-  <div id="networkWarning" class="warning hidden">
-    Wrong network. Switch MetaMask to <strong>Hardhat Local</strong> (chain ID 31337).
+  <div id="networkWarning" class="warning hidden" role="alert">
+    <span>You’re on the wrong network. This app runs on <strong>Hardhat Local</strong> (chain ID 31337).</span>
+    <button id="switchBtn" class="ghost">Switch network</button>
   </div>
 
   <main>
-    <section class="card">
-      <h2>Order state</h2>
-      <table>
-        <tr><th>Item</th><td id="sItem">—</td></tr>
-        <tr><th>Price</th><td id="sPrice">—</td></tr>
-        <tr><th>Seller</th><td id="sSeller">—</td></tr>
-        <tr><th>Buyer</th><td id="sBuyer">—</td></tr>
-        <tr><th>Courier</th><td id="sCourier">—</td></tr>
-        <tr><th>State</th><td><span id="sState" class="badge">—</span></td></tr>
-      </table>
-      <p class="hint" id="roleHint"></p>
-      <button id="refreshBtn" class="secondary">Refresh</button>
+    <section class="hero">
+      <p class="hero-sub">Escrowed order</p>
+      <h1 id="sItem">Connect a wallet to load the order</h1>
+      <div class="hero-meta">
+        <span class="price" id="sPrice">—</span>
+        <span id="sState" class="badge">Unknown</span>
+      </div>
+
+      <ol class="track" id="track" aria-label="Order progress">
+        <li data-step="0"><span class="node"></span><span class="lbl">Listed</span></li>
+        <li data-step="1"><span class="node"></span><span class="lbl">Paid</span></li>
+        <li data-step="2"><span class="node"></span><span class="lbl">Confirmed</span></li>
+        <li data-step="3"><span class="node"></span><span class="lbl">Delivered</span></li>
+        <li data-step="4"><span class="node"></span><span class="lbl">Completed</span></li>
+      </ol>
+      <p class="cancel-note hidden" id="cancelNote">This order was cancelled and the buyer was refunded.</p>
     </section>
 
-    <section class="card">
-      <h2>Actions</h2>
+    <div class="grid">
+      <section class="panel">
+        <h2>Your next step</h2>
+        <p class="role" id="roleHint"></p>
 
-      <div id="actionOrder" class="action hidden">
-        <p>Buy this item. This will send <strong><span class="priceOut"></span></strong> to the contract.</p>
-        <button id="orderBtn">Order and pay</button>
-      </div>
+        <div id="actionOrder" class="action hidden">
+          <p>Pay <strong class="priceOut"></strong> into escrow. The seller is paid only after you confirm receipt.</p>
+          <button id="orderBtn">Pay and order</button>
+        </div>
 
-      <div id="actionConfirm" class="action hidden">
-        <p>Confirm the order and assign a courier address.</p>
-        <input id="courierInput" placeholder="0xCourierAddress..." />
-        <button id="confirmBtn">Confirm order</button>
-      </div>
+        <div id="actionConfirm" class="action hidden">
+          <p>Accept the order and assign the courier who will deliver it.</p>
+          <label for="courierInput">Courier address</label>
+          <input id="courierInput" placeholder="0x…" autocomplete="off" spellcheck="false" />
+          <button id="confirmBtn">Confirm order</button>
+        </div>
 
-      <div id="actionDeliver" class="action hidden">
-        <p>Mark the item as delivered.</p>
-        <button id="deliverBtn">Mark delivered</button>
-      </div>
+        <div id="actionDeliver" class="action hidden">
+          <p>Mark the item as handed over to the buyer.</p>
+          <button id="deliverBtn">Mark delivered</button>
+        </div>
 
-      <div id="actionReceipt" class="action hidden">
-        <p>Confirm that you received the item. The seller is paid.</p>
-        <button id="receiptBtn">Confirm receipt</button>
-      </div>
+        <div id="actionReceipt" class="action hidden">
+          <p>Confirm you received the item. This releases the payment to the seller.</p>
+          <button id="receiptBtn">Confirm receipt</button>
+        </div>
 
-      <div id="actionCancel" class="action hidden">
-        <p>Cancel the order before the seller confirms it. You get a refund.</p>
-        <button id="cancelBtn" class="danger">Cancel order</button>
-      </div>
+        <div id="actionCancel" class="action hidden">
+          <p>The seller hasn’t confirmed yet, so you can still cancel and get a full refund.</p>
+          <button id="cancelBtn" class="danger">Cancel order</button>
+        </div>
 
-      <p id="noActions" class="hint">Connect MetaMask to see the actions available to your account.</p>
-    </section>
+        <p id="noActions" class="empty">Connect MetaMask to see what you can do with this order.</p>
+      </section>
 
-    <section class="card">
-      <h2>Status</h2>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Participants</h2>
+          <button id="refreshBtn" class="ghost small">Refresh</button>
+        </div>
+        <dl class="people">
+          <div><dt>Seller</dt><dd id="sSeller">—</dd></div>
+          <div><dt>Buyer</dt><dd id="sBuyer">—</dd></div>
+          <div><dt>Courier</dt><dd id="sCourier">—</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <section class="statusbar" id="statusBar" aria-live="polite">
       <p id="status">Idle.</p>
-      <p id="txHash" class="mono"></p>
+      <p id="txHash" class="hash"></p>
     </section>
   </main>
 

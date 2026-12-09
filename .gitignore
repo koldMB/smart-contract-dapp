@@ -8,6 +8,7 @@ typechain-types
 # Hardhat files
 /cache
 /artifacts
+hardhat.config.js
 
 # TypeChain files
 /typechain
@@ -16,4 +17,7 @@ typechain-types
 # solidity-coverage files
 /coverage
 /coverage.json
+
+package-lock.json
+
 frontend/config.js

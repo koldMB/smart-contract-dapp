@@ -21,3 +21,4 @@ hardhat.config.js
 package-lock.json
 
 frontend/config.js
+/.vscode

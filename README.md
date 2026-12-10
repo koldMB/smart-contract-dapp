@@ -45,13 +45,7 @@ cancelBeforeConfirm(): Gas used: 37700 | Effective gas price: 1.14198251 gwei
 cancelAfterTimeout(): Gas used: 40056 | Effective gas price: 1.084160923 gwei
 ```
 
-Calls to read `item()`, `price()`, or `state()` are `view` calls sent as `eth_call`: the node executes them locally and returns data without including a transaction in a block. They don't consume the caller's ETH or incur an on-chain transaction fee. A `view` call made from inside a state-changing transaction still consumes gas as part of that transaction.
-
-## Versioning note
-
-The `v0.2` Git tag is unchanged. The factory, timeout, and gas-report changes are working-tree additions; do not describe them as part of `v0.2`. No `v0.3` tag is created by these changes.
-
-Run the full suite with:
+Calls to read `item()`, `price()`, or `state()` are `view` calls sent as `eth_call`: the node executes them locally and returns data without including a transaction in a block. They don't consume the caller's ETH or incur an on-chain transaction fee. A `view` call made from inside a state-changing transaction still consumes gas as
 
 ```powershell
 node .\node_modules\hardhat\internal\cli\cli.js test
